@@ -1,12 +1,19 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  CONSENT_EVENT,
+  CONSENT_STORAGE_KEY,
+  saveConsent,
+  type ConsentChoice,
+} from "./CookieNotice";
+import MobileMenu from "./MobileMenu";
 
 const products = [
   {
     id: "mehl",
     name: "Dinkelvollkornmehl",
-    detail: "1 kg · sehr fein gemahlen",
+    detail: "1 kg",
     price: 2.1,
     weight: 1,
     image: "/mehl-hq.jpg",
@@ -15,7 +22,7 @@ const products = [
   },
   {
     id: "loeckchen-500",
-    name: "Dinkelvollkornpasta",
+    name: "Dinkelvollkornnudeln",
     detail: "Löckchen · 500 g",
     price: 3.1,
     weight: 0.5,
@@ -25,7 +32,7 @@ const products = [
   },
   {
     id: "loeckchen-250",
-    name: "Dinkelvollkornpasta",
+    name: "Dinkelvollkornnudeln",
     detail: "Löckchen · 250 g",
     price: 2.5,
     weight: 0.25,
@@ -35,7 +42,7 @@ const products = [
   },
   {
     id: "band-500",
-    name: "Dinkelvollkornpasta",
+    name: "Dinkelvollkornnudeln",
     detail: "Band gewellt · 500 g",
     price: 3.1,
     weight: 0.5,
@@ -45,7 +52,7 @@ const products = [
   },
   {
     id: "band-250",
-    name: "Dinkelvollkornpasta",
+    name: "Dinkelvollkornnudeln",
     detail: "Band gewellt · 250 g",
     price: 2.5,
     weight: 0.25,
@@ -56,6 +63,32 @@ const products = [
 ] as const;
 
 const stockists = [
+  {
+    name: "CAP Supermarkt",
+    place: "Hundangen",
+    url: "https://cap-markt.de/",
+    logo: "/partner-cap-transparent.png",
+    brand: "cap",
+    description:
+      "Lebensmittel-Nahversorgung mit regionalen Angeboten, persönlichem Service und gelebter Inklusion.",
+  },
+  {
+    name: "Hofladen Kraut und Rüben",
+    place: "Ewighausen",
+    url: "https://hofladen-krautundrueben.de/",
+    logo: "/partner-kraut-rueben-transparent.png",
+    brand: "kraut-rueben",
+    description:
+      "Rund um die Uhr geöffneter Hofladen mit regionalen Produkten ‚Made in Westerwald‘ und besonderem Augenmerk auf Nachhaltigkeit und Tierwohl.",
+  },
+  {
+    name: "Müller’s Hofladen",
+    place: "Großmaischeid",
+    url: "https://naturgenuss-partner.de/2023/09/04/muelers-hofladen/",
+    mark: "Logo folgt",
+    brand: "muellers",
+    description: "Hofladen in Großmaischeid mit regionalen Lebensmitteln und persönlichem Verkauf.",
+  },
   {
     name: "Schreibwaren Dutell",
     place: "Görgeshausen",
@@ -77,7 +110,7 @@ const stockists = [
     name: "Rossbergerhof",
     place: "Montabaur",
     url: "https://www.rossbergerhof.de/",
-    logo: "/partner-rossbergerhof.png",
+    logo: "/partner-rossbergerhof-transparent.png",
     brand: "rossbergerhof",
     description:
       "Ökologische Landwirtschaft mit Hofladen und besonderen Übernachtungsmöglichkeiten in Montabaur.",
@@ -85,8 +118,8 @@ const stockists = [
   {
     name: "REWE Daci",
     place: "Nentershausen",
-    url: "https://www.rewe.de/marktseite/nentershausen/1478839/rewe-markt-koblenzer-strasse-12/",
-    mark: "REWE",
+    url: "https://rewe-daci.de/",
+    logo: "/partner-rewe-daci.png",
     brand: "rewe",
     description:
       "Nahversorgung in Nentershausen mit aktuellen Angeboten und praktischem Abholservice.",
@@ -95,7 +128,7 @@ const stockists = [
     name: "Unikum",
     place: "Altenkirchen",
     url: "https://unikum-regionalladen.de/",
-    logo: "/partner-unikum.png",
+    logo: "/partner-unikum-transparent.png",
     brand: "unikum",
     description:
       "Regionale Lebensmittel, Handwerk und Kunst von zahlreichen Erzeugerinnen und Erzeugern.",
@@ -104,20 +137,17 @@ const stockists = [
     name: "Regionalladen Betzdorf",
     place: "Betzdorf",
     url: "https://betzdorf.share-your-store.de/",
-    logo: "/partner-betzdorf.png",
+    logo: "/partner-betzdorf-transparent.png",
     brand: "betzdorf",
-    comingSoon: true,
     description:
       "Unsere Dinkelprodukte sind bald auch im vielfältigen Regionalladen Betzdorf erhältlich.",
   },
   {
-    name: "MUNDITIA TASTY LIFE",
-    place: "Hundsangen",
-    url: "https://www.munditia-tastylife.com/?utm_source=google&utm_medium=wix_google_business_profile&utm_campaign=2944037230149618757",
-    logo: "/partner-munditia-transparent.png",
-    brand: "munditia",
-    description:
-      "Feinkost aus Eigenproduktion und eigenem Garten – ergänzt durch Wein und besondere Genussideen.",
+    name: "EDEKA Götzinger",
+    place: "Lindenholzhausen, Linter",
+    url: "https://www.edeka-goetzinger.de/",
+    logo: "/partner-edeka-goetzinger.svg",
+    description: "Zwei Lebensmittelmärkte mit regionalem Sortiment und Frischetheken.",
   },
   {
     name: "Landmetzgerei Born",
@@ -129,13 +159,11 @@ const stockists = [
       "Traditionsmetzgerei aus dem Westerwald mit regional hergestellten Fleisch- und Wurstwaren sowie einem Standort in Flammersfeld.",
   },
   {
-    name: "MISS FOOD Catering",
-    place: "Niederelbert",
-    url: "https://miss-food.catering/",
-    logo: "/partner-miss-food.png",
-    brand: "miss-food",
-    description:
-      "Catering mit hauseigener Metzgerei für private Feiern, Firmenveranstaltungen und große Events – mit kreativen Buffets aus dem Westerwald.",
+    name: "EDEKA Hoffmann",
+    place: "Horhausen",
+    url: "https://www.edeka.de/maerkte/070601/",
+    logo: "/partner-edeka-hoffmann.png",
+    description: "EDEKA-Markt in Horhausen mit frischen Lebensmitteln und einem Sortiment für den täglichen Einkauf.",
   },
 ];
 
@@ -172,26 +200,53 @@ const shippingRates = [
   },
 ] as const;
 
+const initialPackagingGrams = 350;
+const maxPackagingGrams = 700;
+const maxProductGramsPerParcel =
+  shippingRates[shippingRates.length - 1].maxWeight * 1000 - maxPackagingGrams;
+
 function calculateShipping(weight: number) {
-  if (weight <= 0) return { cost: 0, packages: [] as string[] };
-  let remaining = weight;
+  let remaining = Math.round(weight * 1000);
   let cost = 0;
+  let totalPackagingGrams = 0;
   const packages: string[] = [];
 
   while (remaining > 0) {
-    const packageWeight = Math.min(remaining, 31.5);
-    const rate =
-      shippingRates.find((entry) => packageWeight <= entry.maxWeight) ||
-      shippingRates[shippingRates.length - 1];
+    const productGrams = Math.min(remaining, maxProductGramsPerParcel);
+    const packagingGramsPerParcel = Math.min(
+      maxPackagingGrams,
+      initialPackagingGrams + Math.round(productGrams * 0.04),
+    );
+    const packageGrams = productGrams + packagingGramsPerParcel;
+    const rate = shippingRates.find((entry) => packageGrams <= entry.maxWeight * 1000)!;
     cost += rate.price;
+    totalPackagingGrams += packagingGramsPerParcel;
     packages.push(rate.label);
-    remaining = Math.max(0, remaining - 31.5);
+    remaining -= productGrams;
   }
 
-  return { cost, packages };
+  const packagingWeight = totalPackagingGrams / 1000;
+  return { cost, packages, packagingWeight, totalWeight: weight + packagingWeight };
+}
+
+function ValueIcon({ type }: { type: "tractor" | "sprout" | "process" | "location" }) {
+  if (type === "tractor") {
+    return <svg className="value-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="35" r="7"/><circle cx="36" cy="36" r="4"/><path d="M7 35H4v-8h8l4-11h11v15h9l5 5M18 16v15M18 22h9M30 26h7l4 6"/></svg>;
+  }
+  if (type === "sprout") {
+    return <svg className="value-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 42V22M24 28C15 28 9 23 8 14c9 0 15 5 16 14ZM24 22c1-9 7-14 16-14-1 9-7 14-16 14ZM14 42h20"/></svg>;
+  }
+  if (type === "process") {
+    return <svg className="value-icon" viewBox="0 0 48 48" aria-hidden="true"><circle cx="25" cy="29" r="12"/><circle cx="25" cy="29" r="4"/><path d="M25 17V7M21 12l-4-4M29 12l4-4M13 42h25M9 31c4-1 7-4 8-8M8 25c4 0 7-2 9-5"/></svg>;
+  }
+  return <svg className="value-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M39 20c0 11-15 24-15 24S9 31 9 20a15 15 0 1 1 30 0Z"/><circle cx="24" cy="20" r="5"/></svg>;
 }
 
 export default function Home() {
+  const [mapsAllowed, setMapsAllowed] = useState(false);
+  const [flourImageIndex, setFlourImageIndex] = useState(0);
+  const [curlsImageIndex, setCurlsImageIndex] = useState(0);
+  const [ribbonImageIndex, setRibbonImageIndex] = useState(0);
   const [quantities, setQuantities] = useState<Record<string, number>>({
     mehl: 0,
     "loeckchen-500": 0,
@@ -203,6 +258,26 @@ export default function Home() {
   const [orderMethod, setOrderMethod] = useState<"whatsapp" | "email">("whatsapp");
   const [deliveryMethod, setDeliveryMethod] = useState<"pickup" | "shipping">("pickup");
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    function readChoice() {
+      try {
+        const saved = window.localStorage.getItem(CONSENT_STORAGE_KEY);
+        setMapsAllowed(saved ? (JSON.parse(saved) as ConsentChoice).externalMedia === true : false);
+      } catch {
+        setMapsAllowed(false);
+      }
+    }
+
+    function handleChoice(event: Event) {
+      const choice = (event as CustomEvent<ConsentChoice>).detail;
+      setMapsAllowed(choice?.externalMedia === true);
+    }
+
+    readChoice();
+    window.addEventListener(CONSENT_EVENT, handleChoice);
+    return () => window.removeEventListener(CONSENT_EVENT, handleChoice);
+  }, []);
 
   const productTotal = useMemo(
     () =>
@@ -253,37 +328,42 @@ export default function Home() {
     const message = String(form.get("message") || "");
     return [
       "Hallo,",
+      "",
       deliveryMethod === "pickup"
         ? "ich möchte gerne folgende Produkte unverbindlich zur Abholung anfragen:"
         : "ich möchte gerne folgende Produkte unverbindlich für den Postversand anfragen:",
+      "",
       ...orderLines,
       "",
-      `Name: ${firstName} ${lastName}`,
-      `E-Mail: ${email}`,
-      phone ? `Telefon: ${phone}` : "",
+      `— Voraussichtlicher Warenwert: ${euro.format(productTotal)} —`,
       "",
-      `Voraussichtlicher Warenwert: ${euro.format(productTotal)}`,
+      "Gewünschte Lieferart:",
       deliveryMethod === "pickup"
         ? "Selbstabholung: Kastanienhof, 56412 Niedererbach (Termin nach Vereinbarung)"
-        : `Gewünschte Lieferart: Postversand (${shipping.packages.join(
+        : `Postversand innerhalb Deutschlands (${shipping.packages.join(
             " + ",
           )}) – voraussichtliche Versandkosten: ${euro.format(shipping.cost)}`,
       deliveryMethod === "shipping"
-        ? `Gesamtgewicht der Produkte: ${totalWeight.toLocaleString("de-DE")} kg`
+        ? `Produktgewicht: ${totalWeight.toLocaleString("de-DE")} kg · Versandgewicht inkl. Verpackung: ${shipping.totalWeight.toLocaleString("de-DE")} kg`
         : "",
       deliveryMethod === "shipping"
-        ? `Voraussichtlicher Gesamtbetrag: ${euro.format(orderTotal)}`
+        ? `— Voraussichtlicher Gesamtbetrag: ${euro.format(orderTotal)} —`
         : "",
-      deliveryMethod === "pickup"
-        ? "Zahlung bei Abholung: bar oder per PayPal"
-        : "Ein Angebot einschließlich Versandkosten wird gesondert übermittelt",
+      "",
+      "Kontaktdaten:",
+      `Name: ${firstName} ${lastName}`,
+      `E-Mail: ${email}`,
+      phone ? `Telefon: ${phone}` : "",
       message ? `Hinweis: ${message}` : "",
       "",
       deliveryMethod === "pickup"
         ? "Diese Anfrage ist unverbindlich. Der Kaufvertrag kommt erst bei Übergabe und Bezahlung vor Ort zustande."
-        : "Diese Anfrage ist unverbindlich. Der Kaufvertrag kommt erst mit Ihrer ausdrücklichen Annahme unseres Angebots einschließlich Versandkosten zustande.",
+        : "Diese Anfrage ist unverbindlich. Wir bestätigen Ihnen Verfügbarkeit und Gesamtpreis einschließlich Versandkosten persönlich. Der Kaufvertrag kommt mit der Übergabe des Pakets an DHL zustande.",
       "",
       "Vielen Dank!",
+      "",
+      "Beste Grüße",
+      firstName || lastName ? `${firstName} ${lastName}`.trim() : "",
     ]
       .filter(Boolean)
       .join("\n");
@@ -328,18 +408,19 @@ export default function Home() {
           <a href="#geschichte">Geschichte</a>
           <a href="#produkte">Produkte</a>
           <a href="#partner">Partner</a>
+          <a href="/kontakt">Kontakt</a>
           <a
             href="https://www.google.com/maps/search/?api=1&query=Landmarkt+Czakert"
             target="_blank"
             rel="noreferrer"
           >
-            Google
+            Rezensionen
           </a>
-          <a href="/impressum">Impressum</a>
         </nav>
         <a className="order-pill" href="#bestellen">
           Abholung anfragen <span aria-hidden="true">↓</span>
         </a>
+        <MobileMenu />
       </header>
       <section className="hero" id="start">
         <img
@@ -358,21 +439,28 @@ export default function Home() {
           <p className="eyebrow">Familienbetrieb aus Niedererbach · Westerwald</p>
           <h1 className="hero-slogan">
             <span className="slogan-line">Unsere Familientradition, Ihr Genuss –</span>
-            <span className="slogan-line">naturnah angebauter Dinkel aus der Region.</span>
-            <em>Qualität muss nicht immer teuer sein.</em>
+            <span className="slogan-line">Naturnah angebauter Dinkel aus der Region</span>
+            <em>Qualität muss nicht immer teuer sein</em>
           </h1>
           <p className="hero-intro">
-            Ehrliche Dinkelvollkornprodukte aus naturnahem Anbau – regional,
-            persönlich und mit Respekt für den Boden.
+            Dinkelvollkornprodukte aus bewusst naturnahem Anbau. Regional erzeugt,
+            persönlich hergestellt und mit besonderem Augenmerk auf eine schonende,
+            natürliche Bewirtschaftung unserer Böden.
           </p>
           <div className="hero-actions">
             <a className="button button-light" href="#produkte">
               Produkte entdecken
             </a>
-            <a className="text-link" href="#geschichte">
-              Unsere Geschichte <span aria-hidden="true">↘</span>
-            </a>
           </div>
+          <a className="cooperation-banner" href="#kooperation">
+            <span>
+              <strong>Gemeinsam regional wachsen</strong>
+              <span>Wir freuen uns auf Verkaufsstellen, die unsere Dinkelprodukte ins Sortiment aufnehmen möchten, und auf Partner für gemeinsame Projekte.</span>
+            </span>
+            <span className="cooperation-banner-link">
+              Kooperation anfragen <span aria-hidden="true">→</span>
+            </span>
+          </a>
         </div>
         <div className="hero-facts" aria-label="Unsere Grundsätze">
           <span>Ohne Spritzmittel</span>
@@ -382,7 +470,7 @@ export default function Home() {
       </section>
 
       <section className="manifesto">
-        <p>Die Erde ist unser Kapital.</p>
+        <p>Die Erde ist unser Kapital</p>
         <div className="grain-mark">
           <img
             src="/logo-landmarkt.png"
@@ -390,15 +478,15 @@ export default function Home() {
           />
         </div>
         <p>
-          Deshalb geben wir ihr Zeit, arbeiten bodenschonend und begleiten
-          unser Getreide selbst – von der Aussaat bis zur Ernte.
+          Deshalb geben wir unserem Boden die Zeit, die er braucht, bewirtschaften
+          ihn schonend und übernehmen jeden Schritt von der Aussaat bis zur Ernte selbst.
         </p>
       </section>
 
       <section className="story section" id="geschichte">
         <div className="story-heading">
           <p className="eyebrow">01 · Unsere Geschichte</p>
-          <h2>Landwirtschaft ist bei uns Familiensache.</h2>
+          <h2>Landwirtschaft ist bei uns Familiensache</h2>
         </div>
         <div className="story-grid">
           <figure className="family-photo">
@@ -415,29 +503,30 @@ export default function Home() {
               Westerwald an der Grenze zu Hessen.
             </p>
             <p>
-              Mit der Zeit haben wir uns von der Viehhaltung verabschiedet und
-              den Fokus ganz auf die Bewirtschaftung unserer Felder gelegt.
-              Dabei haben wir gemerkt, dass viele Menschen wieder genauer wissen
-              möchten, wo ihre Lebensmittel herkommen und wie sie hergestellt
-              werden.
+              Im Laufe der Zeit haben wir unseren Betrieb von der Viehhaltung hin
+              zur gezielten Bewirtschaftung unserer Felder weiterentwickelt. Dabei
+              ist uns besonders wichtig, dass die Herkunft unserer Lebensmittel
+              nachvollziehbar bleibt und ihre Herstellung transparent ist.
             </p>
             <p>
-              Heute verarbeiten wir unser eigenes Korn zu vollwertigem Mehl und
-              aromatischen Nudeln. Dabei verzichten wir bewusst auf Kunstdünger
-              und chemische Spritzmittel. Stattdessen setzen wir auf eine
-              schonende Bodenbearbeitung, eine durchdachte Fruchtfolge und den
-              langfristigen Erhalt der Bodenfruchtbarkeit.
+              Heute verarbeiten wir unser <strong>eigenes Korn</strong>{" "}zu
+              vollwertigem Mehl und aromatischen Nudeln. Dabei <strong>verzichten</strong>{" "}
+              wir bewusst auf <strong>Kunstdünger</strong> und <strong>chemische
+              Spritzmittel</strong>.{" "}
+              Stattdessen setzen wir auf eine <strong>schonende
+              Bodenbearbeitung</strong>, eine durchdachte <strong>Fruchtfolge</strong>{" "}
+              und den <strong>langfristigen Erhalt der Bodenfruchtbarkeit</strong>.
             </p>
             <p>
               Diese nachhaltige und bodenschonende Bewirtschaftung schmeckt man
-              auch: in der hohen Qualität und im natürlichen, aromatischen
-              Geschmack unserer Produkte.
+              in der <strong>hohen Qualität</strong>{" "}und im <strong>natürlichen,
+              aromatischen Geschmack</strong> unserer Produkte.
             </p>
           </div>
           <div className="story-signature">
             <div>
               <strong>Regional angebaut</strong>
-              <p>Unser Dinkel wächst auf eigenen Feldern in Niedererbach und Umgebung.</p>
+              <p>Unser Dinkel wächst auf eigenen Feldern in Niedererbach und direkter Umgebung.</p>
             </div>
             <div>
               <strong>Schonend verarbeitet</strong>
@@ -462,18 +551,109 @@ export default function Home() {
       <section className="products section" id="produkte">
         <div className="products-heading">
           <p className="eyebrow">02 · Unser Sortiment</p>
-          <h2>Kleine Auswahl. Große Sorgfalt.</h2>
+          <h2>Kleine Auswahl – Große Sorgfalt</h2>
           <p className="products-heading-copy">
-            Vollwertig, aromatisch und unkompliziert. Unsere Nudeln werden besonders
-            schonend getrocknet, damit sie ihren nussigen Geschmack entfalten.
+            Unsere Dinkelvollkornprodukte verbinden den vollen Wert des ganzen
+            Korns mit einem angenehm milden Geschmack. Durch die besonders feine
+            Vermahlung entstehen eine zarte Konsistenz und ein feiner Biss. Auch
+            unsere Nudeln überzeugen mit ihrem aromatischen Geschmack und sind
+            bereits nach etwa drei Minuten fertig gekocht.
           </p>
         </div>
         <div className="product-grid">
           {products.filter((product) => product.showcase).map((product, index) => (
             <article className="product-card" key={product.id}>
-              <div className="product-image">
-                <img src={product.image} alt={`${product.name}, ${product.detail}`} />
+              <div className={`product-image ${
+                product.id === "mehl" || product.id === "loeckchen-500" || product.id === "band-500"
+                  ? `product-image-gallery${
+                      (product.id === "mehl" && flourImageIndex === 1) ||
+                      (product.id === "loeckchen-500" && curlsImageIndex === 1) ||
+                      (product.id === "band-500" && ribbonImageIndex === 1)
+                        ? " is-label"
+                        : ""
+                    }`
+                  : ""
+              }`}>
+                <img
+                  src={
+                    product.id === "mehl" && flourImageIndex === 1
+                      ? "/inhaltsangaben-dinkelvollkornmehl.png"
+                      : product.id === "loeckchen-500" && curlsImageIndex === 1
+                        ? "/inhaltsangaben-dinkelvollkornpasta.png"
+                        : product.id === "band-500" && ribbonImageIndex === 1
+                          ? "/inhaltsangaben-dinkelvollkornpasta.png"
+                      : product.image
+                  }
+                  alt={
+                    product.id === "mehl" && flourImageIndex === 1
+                      ? "Inhalts- und Nährwertangaben des Dinkelvollkornmehls"
+                      : (product.id === "loeckchen-500" && curlsImageIndex === 1) ||
+                          (product.id === "band-500" && ribbonImageIndex === 1)
+                        ? "Inhalts- und Nährwertangaben der Dinkelvollkornnudeln"
+                      : `${product.name}, ${product.detail}`
+                  }
+                />
                 <span>0{index + 1}</span>
+                {product.id === "mehl" && (
+                  <>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow product-gallery-arrow-left"
+                      onClick={() => setFlourImageIndex((current) => (current === 0 ? 1 : 0))}
+                      aria-label="Vorheriges Mehlfoto anzeigen"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow product-gallery-arrow-right"
+                      onClick={() => setFlourImageIndex((current) => (current === 0 ? 1 : 0))}
+                      aria-label="Nächstes Mehlfoto anzeigen"
+                    >
+                      ›
+                    </button>
+                  </>
+                )}
+                {product.id === "loeckchen-500" && (
+                  <>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow product-gallery-arrow-left"
+                      onClick={() => setCurlsImageIndex((current) => (current === 0 ? 1 : 0))}
+                      aria-label="Vorheriges Bild der Nudeln Löckchen anzeigen"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow product-gallery-arrow-right"
+                      onClick={() => setCurlsImageIndex((current) => (current === 0 ? 1 : 0))}
+                      aria-label="Nächstes Bild der Nudeln Löckchen anzeigen"
+                    >
+                      ›
+                    </button>
+                  </>
+                )}
+                {product.id === "band-500" && (
+                  <>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow product-gallery-arrow-left"
+                      onClick={() => setRibbonImageIndex((current) => (current === 0 ? 1 : 0))}
+                      aria-label="Vorheriges Bild der Nudeln Band gewellt anzeigen"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      className="product-gallery-arrow product-gallery-arrow-right"
+                      onClick={() => setRibbonImageIndex((current) => (current === 0 ? 1 : 0))}
+                      aria-label="Nächstes Bild der Nudeln Band gewellt anzeigen"
+                    >
+                      ›
+                    </button>
+                  </>
+                )}
               </div>
               <div className="product-title">
                 <div>
@@ -482,16 +662,17 @@ export default function Home() {
                       ? product.name
                       : `${product.name} – ${product.detail.split(" · ")[0]}`}
                   </h3>
-                  {product.id === "mehl" ? (
-                    <p>{product.detail}</p>
-                  ) : (
-                    <p className="product-size-prices">
+                  <p className="product-size-prices">
+                    {product.id === "mehl" ? (
+                      <span>1 kg – 2,10 €</span>
+                    ) : (
+                      <>
                       <span>250 g – 2,50 €</span>
                       <span>500 g – 3,10 €</span>
-                    </p>
-                  )}
+                      </>
+                    )}
+                  </p>
                 </div>
-                {product.id === "mehl" && <strong>{euro.format(product.price)}</strong>}
               </div>
             </article>
           ))}
@@ -506,11 +687,12 @@ export default function Home() {
       <section className="values section">
         <div className="values-heading">
           <p className="eyebrow">03 · Was uns wichtig ist</p>
-          <h2>Guter Geschmack beginnt auf gesundem Boden.</h2>
+          <h2>Guter Geschmack beginnt auf gesundem Boden</h2>
         </div>
         <div className="value-grid">
           <article>
             <span>01</span>
+            <ValueIcon type="tractor" />
             <h3>Aus eigenem Anbau</h3>
             <p>
               Wir begleiten unseren Dinkel von der Aussaat bis zur Ernte selbst.
@@ -520,6 +702,7 @@ export default function Home() {
           </article>
           <article>
             <span>02</span>
+            <ValueIcon type="sprout" />
             <h3>Naturnah und bodenschonend</h3>
             <p>
               Unser Dinkel wächst ohne Kunstdünger, Pestizide und Glyphosat.
@@ -530,16 +713,18 @@ export default function Home() {
           </article>
           <article>
             <span>03</span>
+            <ValueIcon type="process" />
             <h3>Sorgfältig verarbeitet</h3>
             <p>
               Durch eine schonende Verarbeitung bleiben Geschmack und wertvolle
               Inhaltsstoffe bestmöglich erhalten. Unser Vollkornmehl wird
-              besonders fein gemahlen, unsere Pasta überzeugt mit kurzer
-              Kochzeit und kräftigem, eigenständigem Geschmack.
+              besonders fein gemahlen, während sich unsere Nudeln durch ihre kurze
+              Kochzeit und ihren angenehm mild-aromatischen Geschmack auszeichnen.
             </p>
           </article>
           <article>
             <span>04</span>
+            <ValueIcon type="location" />
             <h3>Regional und persönlich</h3>
             <p>
               Unser Dinkel wächst in Niedererbach und der Region. Als kleiner
@@ -552,14 +737,7 @@ export default function Home() {
       </section>
 
       <section className="partners section" id="partner">
-        <div className="partner-heading">
-          <p className="eyebrow">04 · Partner & Verkaufsstellen</p>
-          <h2>Regional verbunden.</h2>
-          <p className="partner-heading-copy">
-            Unsere Produkte gibt es direkt bei uns und bei ausgewählten
-            Partnern. Das Sortiment vor Ort kann variieren.
-          </p>
-        </div>
+        <p className="eyebrow partner-section-label">04 · Partner &amp; Verkaufsstellen</p>
         <div className="network">
           <span>Partner von</span>
           <a
@@ -579,8 +757,18 @@ export default function Home() {
             <img src="/partner-wir-westerwaelder-transparent.png" alt="Wir Westerwälder – Made in Westerwald" />
           </a>
         </div>
+        <div className="partner-heading partner-heading-stockists">
+          <h2>Verkaufsstellen in der Region</h2>
+          <p className="partner-heading-copy">
+            Unsere Produkte gibt es direkt bei uns und bei ausgewählten
+            Partnern. Das Sortiment vor Ort kann variieren.
+          </p>
+        </div>
         <div className="stockist-grid">
-          {stockists.map((partner) => (
+          {stockists
+            .slice()
+            .sort((a, b) => a.name.localeCompare(b.name, "de") || a.place.localeCompare(b.place, "de"))
+            .map((partner) => (
             <a
               className="partner-card"
               key={`${partner.name}-${partner.place}`}
@@ -589,7 +777,7 @@ export default function Home() {
               rel="noreferrer"
               aria-label={`${partner.name} in ${partner.place} öffnen`}
             >
-              <span className="partner-arrow" aria-hidden="true">↗</span>
+              <span className="partner-arrow" aria-hidden="true" />
               <div className={`partner-logo ${partner.brand || ""}`}>
                 {partner.logo ? (
                   <img src={partner.logo} alt="" />
@@ -599,15 +787,12 @@ export default function Home() {
               </div>
               <h3>{partner.name}</h3>
               <p>{partner.place}</p>
-              {"comingSoon" in partner && partner.comingSoon && (
-                <span className="partner-status">Demnächst · unter Vorbehalt</span>
-              )}
               {"description" in partner && partner.description && (
                 <p className="partner-description">{partner.description}</p>
               )}
             </a>
           ))}
-        <div className="cooperation-callout">
+        <div className="cooperation-callout" id="kooperation">
           <div>
             <p className="eyebrow">Gemeinsam regional wachsen</p>
             <h3>Interesse an einer Zusammenarbeit?</h3>
@@ -638,8 +823,8 @@ export default function Home() {
 
       <section className="order section" id="bestellen">
         <div className="order-heading">
-          <p className="eyebrow">06 · Abholung anfragen</p>
-          <h2>Unverbindlich reservieren.</h2>
+          <p className="eyebrow">05 · Abholung anfragen</p>
+          <h2>Unverbindlich reservieren</h2>
           <p className="order-heading-copy">
             Stellen Sie Ihre gewünschte Abholung zusammen. Wir prüfen den
             Bestand und melden uns persönlich mit einem möglichen Abholtermin.
@@ -656,11 +841,36 @@ export default function Home() {
               müssen selbst übernommen werden.
             </small>
           </div>
+          <div className="bulk-order-box">
+            <p>
+              <strong>Sie benötigen eine größere Menge?</strong>
+              Größere Bestellmengen für Feiern, Gruppen, Gastronomie oder Handel
+              sind auf Anfrage erhältlich. Schreiben Sie die gewünschte Menge in
+              das Nachrichtenfeld oder kontaktieren Sie uns direkt.
+            </p>
+            <div className="bulk-contact-links">
+              <a href="mailto:landmarktczakert@gmail.com?subject=Anfrage%20zu%20einer%20gr%C3%B6%C3%9Feren%20Bestellmenge&body=Hallo%20Landmarkt%20Czakert%2C%0A%0Aich%20interessiere%20mich%20f%C3%BCr%20eine%20gr%C3%B6%C3%9Fere%20Bestellmenge.%0A%0AGew%C3%BCnschte%20Produkte%20und%20Mengen%3A%0AAnlass%20%2F%20Unternehmen%3A%0AWunschtermin%3A%0AName%3A%0ATelefon%3A%0A%0AFreundliche%20Gr%C3%BC%C3%9Fe">
+                E-Mail schreiben →
+              </a>
+              <a
+                href="https://wa.me/491632200700?text=Hallo%20Landmarkt%20Czakert%2C%20ich%20interessiere%20mich%20f%C3%BCr%20eine%20gr%C3%B6%C3%9Fere%20Bestellmenge.%0A%0AGew%C3%BCnschte%20Produkte%20und%20Mengen%3A"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Per WhatsApp melden →
+              </a>
+            </div>
+          </div>
         </div>
         <div className="order-form-column">
         <form className="order-form" onSubmit={submitOrder}>
           <fieldset>
             <legend>1. Produkte auswählen</legend>
+            <p className="shipping-calculation">
+              {totalWeight > 0
+                ? `Geschätztes Versandgewicht: ${shipping.totalWeight.toLocaleString("de-DE")} kg, davon ${Math.round(shipping.packagingWeight * 1000)} g für Karton und Füllmaterial.`
+                : `Für den Versand rechnen wir ab der ersten Produktauswahl mit ${initialPackagingGrams} bis ${maxPackagingGrams} g für Karton und Füllmaterial pro Paket.`}
+            </p>
             <p className="tax-note">
               Alle angegebenen Preise sind Endpreise inklusive der gesetzlichen
               Mehrwertsteuer.
@@ -739,7 +949,7 @@ export default function Home() {
                 />
                 <span>
                   <strong>Postversand</strong>
-                  <small>Versandkosten werden nach Prüfung der Anfrage mitgeteilt.</small>
+                  <small>Die voraussichtlichen Versandkosten richten sich nach dem Gewicht der Produkte inklusive Verpackung.</small>
                 </span>
               </label>
             </div>
@@ -773,8 +983,8 @@ export default function Home() {
 
           <div className="order-summary" aria-live="polite">
             {deliveryMethod === "shipping" && (
-              <div>
-                <span>Warenwert</span>
+              <div className="order-goods-value">
+                <strong className="summary-label">Warenwert</strong>
                 <strong>{euro.format(productTotal)}</strong>
               </div>
             )}
@@ -782,15 +992,20 @@ export default function Home() {
               <div className="shipping-calculation">
                 <span>Produktgewicht</span>
                 <strong>{totalWeight.toLocaleString("de-DE")} kg</strong>
-                <span>DHL-Versand</span>
+                <span>Geschätztes Gewicht für Karton und Füllmaterial</span>
+                <strong>{shipping.packagingWeight.toLocaleString("de-DE")} kg</strong>
+                <span>Voraussichtliches Versandgewicht</span>
+                <strong>{shipping.totalWeight.toLocaleString("de-DE")} kg</strong>
+                <span>Voraussichtliche Versandkosten (Inlandversand)</span>
                 <strong>{euro.format(shipping.cost)}</strong>
                 <small>{shipping.packages.join(" + ")}</small>
+                <small>Die Schätzung basiert auf dem Versandgewicht. Falls ein größerer Karton oder ein zusätzliches Paket nötig ist, bestätigen wir Ihnen die angepassten Versandkosten vorab.</small>
                 <a
                   href="https://www.dhl.de/de/privatkunden/pakete-versenden/deutschlandweit-versenden/preise-national.html"
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Preise und Paketmaße gemäß aktueller DHL-Auskunft ↗
+                  Preise und Paketmaße für den Inlandsversand gemäß aktueller DHL-Auskunft ↗
                 </a>
               </div>
             )}
@@ -800,18 +1015,34 @@ export default function Home() {
                   ? "Voraussichtlicher Gesamtbetrag"
                   : "Voraussichtlicher Warenwert bei Abholung"}
               </span>
+              {deliveryMethod === "shipping" && (
+                <small>Warenwert {euro.format(productTotal)} + voraussichtliche Versandkosten {euro.format(shipping.cost)}</small>
+              )}
               <strong>{euro.format(orderTotal)}</strong>
             </div>
           </div>
           <div className="buyer-protection">
-            <strong>Unverbindliche Abholanfrage</strong>
-            <p>
-              Ihre Nachricht stellt noch keine verbindliche Bestellung dar. Wir
-              bestätigen Ihnen Verfügbarkeit und einen möglichen Abholtermin
-              persönlich. Der Kaufvertrag kommt erst bei der Abholung vor Ort
-              zustande. Die Zahlung (Bar oder Paypal) erfolgt vor Ort bei
-              Abholung.
-            </p>
+            <strong>
+              {deliveryMethod === "pickup"
+                ? "Unverbindliche Abholanfrage"
+                : "Unverbindliche Versand­anfrage"}
+            </strong>
+            {deliveryMethod === "pickup" ? (
+              <p>
+                Ihre Nachricht stellt noch keine verbindliche Bestellung dar.
+                Wir bestätigen Ihnen Verfügbarkeit und einen möglichen
+                Abholtermin persönlich. Der Kaufvertrag kommt erst bei der
+                Abholung vor Ort zustande. Die Zahlung (Bar oder PayPal) erfolgt
+                vor Ort bei Abholung.
+              </p>
+            ) : (
+              <p>
+                Ihre Nachricht stellt noch keine verbindliche Bestellung dar.
+                Wir bestätigen Ihnen Verfügbarkeit und den Gesamtpreis
+                einschließlich Versandkosten persönlich. Der Kaufvertrag kommt
+                mit der Übergabe des Pakets an DHL zustande.
+              </p>
+            )}
           </div>
           <label className="consent">
             <input
@@ -859,7 +1090,7 @@ export default function Home() {
           <p className="form-small form-contract-note" aria-live="polite">
             {deliveryMethod === "pickup"
               ? "Unverbindlich reservieren. Der Kaufvertrag kommt erst bei Übergabe und Bezahlung vor Ort zustande."
-              : "Unverbindlich anfragen. Nach Prüfung der Verfügbarkeit erhalten Sie ein Angebot einschließlich Versandkosten. Der Kaufvertrag kommt mit Ihrer ausdrücklichen Annahme dieses Angebots zustande."}
+              : "Unverbindlich anfragen. Wir bestätigen Verfügbarkeit und Gesamtpreis einschließlich Versandkosten persönlich. Der Kaufvertrag kommt mit der Übergabe des Pakets an DHL zustande."}
           </p>
           <button
             className={`submit-order ${orderMethod === "whatsapp" ? "whatsapp-order" : ""}`}
@@ -873,27 +1104,56 @@ export default function Home() {
           </button>
           {notice && <p className="form-notice">{notice}</p>}
         </form>
-        <div className="bulk-order-box">
-          <p>
-            <strong>Sie benötigen eine größere Menge?</strong>
-            Größere Bestellmengen für Feiern, Gruppen, Gastronomie oder Handel
-            sind auf Anfrage erhältlich. Schreiben Sie die gewünschte Menge in
-            das Nachrichtenfeld oder kontaktieren Sie uns direkt.
-          </p>
-          <div className="bulk-contact-links">
-            <a href="mailto:landmarktczakert@gmail.com?subject=Anfrage%20zu%20einer%20gr%C3%B6%C3%9Feren%20Bestellmenge&body=Hallo%20Landmarkt%20Czakert%2C%0A%0Aich%20interessiere%20mich%20f%C3%BCr%20eine%20gr%C3%B6%C3%9Fere%20Bestellmenge.%0A%0AGew%C3%BCnschte%20Produkte%20und%20Mengen%3A%0AAnlass%20%2F%20Unternehmen%3A%0AWunschtermin%3A%0AName%3A%0ATelefon%3A%0A%0AFreundliche%20Gr%C3%BC%C3%9Fe">
-              E-Mail schreiben →
-            </a>
+        </div>
+        </div>
+      </section>
+
+      <section className="contact-overview section" id="kontakt">
+        <div className="contact-heading">
+          <p className="eyebrow">06 · Kontakt & Anfahrt</p>
+          <h2>Hier finden Sie uns</h2>
+        </div>
+        <div className="contact-grid">
+          <div className="contact-map">
+            {mapsAllowed ? (
+              <iframe
+                title="Karte zum Kastanienhof in Niedererbach"
+                src="https://www.google.com/maps?q=Kastanienhof%2C%2056412%20Niedererbach&output=embed"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+            ) : (
+              <div className="map-consent-placeholder">
+                <strong>Google Maps ist deaktiviert</strong>
+                <p>Die Karte wird erst nach Ihrer Zustimmung geladen.</p>
+                <button type="button" onClick={() => saveConsent({ externalMedia: true })}>
+                  Google Maps laden
+                </button>
+              </div>
+            )}
             <a
-              href="https://wa.me/491632200700?text=Hallo%20Landmarkt%20Czakert%2C%20ich%20interessiere%20mich%20f%C3%BCr%20eine%20gr%C3%B6%C3%9Fere%20Bestellmenge.%0A%0AGew%C3%BCnschte%20Produkte%20und%20Mengen%3A"
+              href="https://www.google.com/maps/dir/?api=1&destination=Kastanienhof%2C%2056412%20Niedererbach"
               target="_blank"
               rel="noreferrer"
             >
-              Per WhatsApp melden →
+              Route zum Kastanienhof planen ↗
             </a>
           </div>
-        </div>
-        </div>
+          <div className="contact-details">
+            <img src="/logo-landmarkt.png" alt="Landmarkt Czakert" />
+            <div>
+              <p className="eyebrow">Standort & Kontakt</p>
+              <h3>Kastanienhof</h3>
+              <address>
+                56412 Niedererbach
+                <br />
+                Telefon: <a href="tel:+4964854672">06485 / 4672</a>
+                <br />
+                E-Mail: <a href="mailto:landmarktczakert@gmail.com">landmarktczakert@gmail.com</a>
+              </address>
+              <p><strong>Abholung:</strong> Termin nach Vereinbarung</p>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -901,19 +1161,20 @@ export default function Home() {
         <img src="/feld-team.jpeg" alt="Zwei Generationen der Familie Czakert im Dinkelfeld" />
         <div>
           <p className="eyebrow">Einblicke vom Feld</p>
-          <h2>Folgen Sie uns.</h2>
+          <h2>Folgen Sie uns</h2>
           <div className="instagram-links">
             <a
-              href="https://www.instagram.com/landmarkt.czakert/"
+              href="https://www.instagram.com/landmarktczakert/"
               target="_blank"
               rel="noreferrer"
+              aria-label="Landmarkt Czakert auf Instagram öffnen"
             >
               <svg className="instagram-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="5" />
                 <circle cx="12" cy="12" r="4.2" />
                 <circle cx="17.4" cy="6.7" r="1" className="instagram-dot" />
               </svg>
-              @landmarkt.czakert <span aria-hidden="true">↗</span>
+              @landmarktczakert <span aria-hidden="true">↗</span>
             </a>
             <a
               href="https://www.google.com/maps/search/?api=1&query=Landmarkt+Czakert"
@@ -935,44 +1196,42 @@ export default function Home() {
         <div>
           <strong>Kontakt</strong>
           <a href="mailto:landmarktczakert@gmail.com">landmarktczakert@gmail.com</a>
-          <a href="tel:+491632200700">01632200700</a>
+          <a href="tel:+4964854672">06485 / 4672</a>
+          <a href="tel:+491632200700">(+49) 163 2200 700</a>
           <span>Kastanienhof · 56412 Niedererbach</span>
-          <a href="/impressum">Impressum</a>
-          <a href="/verbraucherinformationen">Verbraucherinformationen</a>
         </div>
         <div>
           <strong>Schnellzugriff</strong>
           <a href="#geschichte">Geschichte</a>
           <a href="#produkte">Produkte</a>
           <a href="#partner">Partner</a>
-          <a href="#bestellen">Abholung anfragen</a>
+          <a href="/impressum">Impressum</a>
+          <a href="/datenschutz">Datenschutz</a>
         </div>
         <div className="footer-social">
           <strong>Social</strong>
           <a
-            href="https://www.instagram.com/landmarkt.czakert/"
+            href="https://www.instagram.com/landmarktczakert/"
             target="_blank"
             rel="noreferrer"
           >
             Instagram
           </a>
           <a
+            className="footer-review-link"
             href="https://www.google.com/maps/search/?api=1&query=Landmarkt+Czakert"
             target="_blank"
             rel="noreferrer"
           >
-            Google Rezension
+            <span>Google Rezension</span>
+            <span className="review-stars" aria-label="Fünf Sterne">★★★★★</span>
           </a>
           <a className="back-to-top" href="#start">Nach oben ↑</a>
         </div>
         <nav className="footer-legal" aria-label="Rechtliche Informationen">
           <a href="/impressum">Impressum</a>
           <span aria-hidden="true">·</span>
-          <a href="/verbraucherinformationen#datenschutz">Datenschutz</a>
-          <span aria-hidden="true">·</span>
-          <a href="/verbraucherinformationen#versand-zahlung">
-            Versand und Zahlung
-          </a>
+          <a href="/datenschutz">Datenschutz</a>
         </nav>
       </footer>
     </main>

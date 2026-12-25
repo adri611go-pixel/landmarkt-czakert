@@ -1,4 +1,5 @@
 import Link from "next/link";
+import MobileMenu from "../MobileMenu";
 
 export const metadata = {
   title: "Impressum | Landmarkt Czakert",
@@ -7,16 +8,31 @@ export const metadata = {
 export default function Impressum() {
   return (
     <main className="legal-page">
-      <header className="legal-header">
-        <Link href="/" aria-label="Zurück zur Startseite">
+      <header className="site-header">
+        <Link className="brand" href="/#start" aria-label="Landmarkt Czakert – zur Startseite">
           <img src="/logo-landmarkt.png" alt="Landmarkt Czakert" />
         </Link>
-        <Link href="/">← Zurück zur Startseite</Link>
+        <nav aria-label="Hauptnavigation">
+          <Link href="/#geschichte">Geschichte</Link>
+          <Link href="/#produkte">Produkte</Link>
+          <Link href="/#partner">Partner</Link>
+          <Link href="/kontakt">Kontakt</Link>
+          <a href="https://www.google.com/maps/search/?api=1&query=Landmarkt+Czakert" target="_blank" rel="noreferrer">Rezensionen</a>
+        </nav>
+        <Link className="order-pill" href="/#bestellen">
+          Abholung anfragen <span aria-hidden="true">↓</span>
+        </Link>
+        <MobileMenu />
       </header>
+      <section className="legal-hero" aria-labelledby="impressum-title">
+        <img src="/hero-impressum.png" alt="Dinkelvollkornprodukte von Landmarkt Czakert" />
+        <div className="legal-hero-shade" />
+        <div>
+          <p className="eyebrow">Rechtliche Angaben</p>
+          <h1 id="impressum-title">Impressum</h1>
+        </div>
+      </section>
       <article>
-        <p className="eyebrow">Rechtliche Angaben</p>
-        <h1>Impressum</h1>
-
         <section>
           <h2>Angaben gemäß § 5 DDG</h2>
           <address>
@@ -33,45 +49,23 @@ export default function Impressum() {
         </section>
 
         <section>
+          <h2>Weitere Unternehmensangaben</h2>
+          <p>
+            Umsatzsteuer-Identifikationsnummer gemäß § 27a UStG:
+            <br />
+            DE294339356
+          </p>
+        </section>
+
+        <section>
           <h2>Kontakt</h2>
           <p>
-            Telefon: <a href="tel:+491719328099">+49 171 9328099</a>
+            Telefon: <a href="tel:+4964854672">06485 / 4672</a>
             <br />
             E-Mail:{" "}
             <a href="mailto:landmarktczakert@gmail.com">
               landmarktczakert@gmail.com
             </a>
-          </p>
-        </section>
-
-        <section>
-          <h2>Verantwortlich für den Inhalt</h2>
-          <address>
-            Manfred Czakert
-            <br />
-            Kastanienhof
-            <br />
-            56412 Niedererbach
-          </address>
-        </section>
-
-        <section>
-          <h2>Verbraucherstreitbeilegung</h2>
-          <p>
-            Wir sind nicht bereit und nicht verpflichtet, an
-            Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle
-            teilzunehmen.
-          </p>
-        </section>
-
-        <section>
-          <h2>Verbraucherinformationen</h2>
-          <p>
-            Informationen zur unverbindlichen Abholanfrage, zu Preisen,
-            Abholung und Mängelhaftung finden Sie in unseren{" "}
-            <Link href="/verbraucherinformationen">
-              Verbraucherinformationen
-            </Link>.
           </p>
         </section>
 
@@ -131,6 +125,40 @@ export default function Impressum() {
           </p>
         </section>
       </article>
+      <footer>
+        <div className="footer-brand">
+          <img src="/logo-landmarkt.png" alt="Landmarkt Czakert" />
+          <p>Dinkelvollkornprodukte aus dem Westerwald.</p>
+        </div>
+        <div>
+          <strong>Kontakt</strong>
+          <a href="mailto:landmarktczakert@gmail.com">landmarktczakert@gmail.com</a>
+          <a href="tel:+4964854672">06485 / 4672</a>
+          <span>Kastanienhof · 56412 Niedererbach</span>
+        </div>
+        <div>
+          <strong>Schnellzugriff</strong>
+          <Link href="/#geschichte">Geschichte</Link>
+          <Link href="/#produkte">Produkte</Link>
+          <Link href="/#partner">Partner</Link>
+          <Link href="/impressum">Impressum</Link>
+          <Link href="/datenschutz">Datenschutz</Link>
+        </div>
+        <div className="footer-social">
+          <strong>Social</strong>
+          <a href="https://www.instagram.com/landmarktczakert/" target="_blank" rel="noreferrer">Instagram</a>
+          <a className="footer-review-link" href="https://www.google.com/maps/search/?api=1&query=Landmarkt+Czakert" target="_blank" rel="noreferrer">
+            <span>Google Rezension</span>
+            <span className="review-stars" aria-label="Fünf Sterne">★★★★★</span>
+          </a>
+          <Link className="back-to-top" href="/impressum#impressum-title">Nach oben ↑</Link>
+        </div>
+        <nav className="footer-legal" aria-label="Rechtliche Informationen">
+          <Link href="/impressum">Impressum</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/datenschutz">Datenschutz</Link>
+        </nav>
+      </footer>
     </main>
   );
 }

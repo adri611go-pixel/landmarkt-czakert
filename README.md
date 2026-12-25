@@ -6,20 +6,24 @@ GitHub und Vercel.
 
 ## Lokal starten
 
-Voraussetzungen: Node.js 20 oder neuer und pnpm.
+Voraussetzung: Node.js 20 oder neuer. `pnpm` ist nicht erforderlich.
 
 ```bash
-pnpm install
-pnpm dev
+npm install
+npm run dev -- --port 3006
 ```
 
-Die Website läuft anschließend unter `http://localhost:3000`.
+Die Website läuft anschließend unter `http://localhost:3006`.
+
+Alternativ kann nach einem erfolgreichen Build die Datei
+`VORSCHAU_STARTEN.command` per Doppelklick geöffnet werden. Das Terminalfenster
+muss während der Vorschau geöffnet bleiben.
 
 ## Produktions-Build prüfen
 
 ```bash
-pnpm build
-pnpm start
+npm run build
+npm run start
 ```
 
 ## Über GitHub und Vercel veröffentlichen
